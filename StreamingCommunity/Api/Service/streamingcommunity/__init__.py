@@ -11,7 +11,6 @@ from StreamingCommunity.Api.Template import site_constants, MediaItem, get_selec
 
 # Logic
 from .site import title_search, table_show_manager, media_search_manager
-from .film import download_film
 from .series import download_series
 
 
@@ -55,11 +54,6 @@ def process_search_result(select_title, selections=None):
 
         download_series(select_title, season_selection, episode_selection)
         media_search_manager.clear()
-        table_show_manager.clear()
-        return True
-        
-    else:
-        download_film(select_title)
         table_show_manager.clear()
         return True
 

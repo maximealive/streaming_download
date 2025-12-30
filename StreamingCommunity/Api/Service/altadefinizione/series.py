@@ -15,7 +15,7 @@ from StreamingCommunity.Lib.HLS import HLS_Downloader
 from StreamingCommunity.Api.Template import site_constants, MediaItem
 from StreamingCommunity.Api.Template.episode_manager import (
     manage_selection, 
-    map_episode_title,
+    map_episode_title, 
     validate_selection, 
     validate_episode_selection, 
     display_episodes_list,
@@ -36,7 +36,7 @@ extension_output = config_manager.config.get("M3U8_CONVERSION", "extension")
 
 def download_video(index_season_selected: int, index_episode_selected: int, scrape_serie: GetSerieInfo) -> Tuple[str,bool]:
     """
-    Downloads a specific episode from a specified season.
+    Downloads a specific episode from the specified season.
 
     Parameters:
         - index_season_selected (int): Season number
@@ -75,7 +75,7 @@ def download_video(index_season_selected: int, index_episode_selected: int, scra
             pass
 
     return hls_process['path'], hls_process['stopped']
-    
+
 
 def download_episode(index_season_selected: int, scrape_serie: GetSerieInfo, download_all: bool = False, episode_selection: str = None) -> None:
     """
@@ -96,6 +96,7 @@ def download_episode(index_season_selected: int, scrape_serie: GetSerieInfo, dow
         return
 
     if download_all:
+        # Download all episodes in the season
         for i_episode in range(1, episodes_count + 1):
             path, stopped = download_video(index_season_selected, i_episode, scrape_serie)
 
@@ -105,14 +106,14 @@ def download_episode(index_season_selected: int, scrape_serie: GetSerieInfo, dow
         console.print(f"\n[red]End downloaded [yellow]season: [red]{index_season_selected}.")
 
     else:
-        if episode_selection is not None:
+        # Display episodes list and manage user selection
+        if episode_selection is None:
+            last_command = display_episodes_list(episodes)
+        else:
             last_command = episode_selection
             console.print(f"\n[cyan]Using provided episode selection: [yellow]{episode_selection}")
-
-        else:
-            last_command = display_episodes_list(episodes)
         
-        # Prompt user for episode selection
+        # Validate the selection
         list_episode_select = manage_selection(last_command, episodes_count)
         list_episode_select = validate_episode_selection(list_episode_select, episodes_count)
 
@@ -123,6 +124,7 @@ def download_episode(index_season_selected: int, scrape_serie: GetSerieInfo, dow
             if stopped:
                 break
 
+
 def download_series(select_season: MediaItem, season_selection: str = None, episode_selection: str = None) -> None:
     """
     Handle downloading a complete series.
@@ -132,6 +134,9 @@ def download_series(select_season: MediaItem, season_selection: str = None, epis
         - season_selection (str, optional): Pre-defined season selection that bypasses manual input
         - episode_selection (str, optional): Pre-defined episode selection that bypasses manual input
     """
+    start_message()
+
+    # Init class
     scrape_serie = GetSerieInfo(select_season.url)
     seasons_count = scrape_serie.getNumberSeason()
 
@@ -145,10 +150,18 @@ def download_series(select_season: MediaItem, season_selection: str = None, epis
     # Validate the selection
     list_season_select = manage_selection(index_season_selected, seasons_count)
     list_season_select = validate_selection(list_season_select, seasons_count)
-    
+
     # Loop through the selected seasons and download episodes
     for i_season in list_season_select:
+        try:
+            season = scrape_serie.seasons_manager.seasons[i_season - 1]
+        except IndexError:
+            console.print(f"[red]Season index {i_season} not found! Available seasons: {[s.number for s in scrape_serie.seasons_manager.seasons]}")
+            continue
+        
+        season_number = season.number
+
         if len(list_season_select) > 1 or index_season_selected == "*":
-            download_episode(i_season, scrape_serie, download_all=True)
+            download_episode(season_number, scrape_serie, download_all=True)
         else:
-            download_episode(i_season, scrape_serie, download_all=False, episode_selection=episode_selection)
+            download_episode(season_number, scrape_serie, download_all=False, episode_selection=episode_selection)
